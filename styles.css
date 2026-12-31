@@ -309,6 +309,133 @@ p:last-child {
   font-weight: 700;
 }
 
+/* Program Schedule / Timetable Ledger (Immediately Below Metadata) */
+.schedule-board {
+  margin-bottom: 48px;
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--green);
+  background-color: var(--paper-card);
+}
+
+.schedule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  background-color: var(--paper-alt);
+}
+
+.schedule-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: clamp(18px, 1.35vw, 22px);
+  font-weight: 800;
+  color: var(--green);
+}
+
+.schedule-hint {
+  font-size: clamp(14px, 1vw, 16.5px);
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.schedule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.schedule-list li {
+  border-bottom: 1px dotted var(--line-strong);
+}
+
+.schedule-list li:last-child {
+  border-bottom: none;
+}
+
+.schedule-link {
+  display: grid;
+  grid-template-columns: 64px 154px 255px minmax(0, 1fr) 28px;
+  gap: 16px;
+  align-items: center;
+  padding: 15px 24px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: background-color 0.16s ease;
+}
+
+.schedule-link:hover {
+  background-color: var(--green-soft);
+}
+
+.schedule-list li.is-break .schedule-link {
+  background-color: rgba(242, 239, 231, 0.52);
+}
+
+.schedule-list li.is-break .schedule-link:hover {
+  background-color: var(--paper-alt);
+}
+
+.sch-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  background-color: var(--green);
+  color: #F9F7F2;
+  font-size: clamp(13.5px, 0.96vw, 16px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.schedule-list li.is-break .sch-num {
+  background-color: var(--red-soft);
+  color: var(--red);
+  border: 1px solid rgba(150, 43, 43, 0.28);
+}
+
+.sch-time {
+  font-size: clamp(14.5px, 1.04vw, 17.5px);
+  font-weight: 600;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.sch-name {
+  font-size: clamp(17px, 1.22vw, 20.5px);
+  font-weight: 800;
+  color: var(--green);
+}
+
+.schedule-list li.is-break .sch-name {
+  color: var(--red);
+}
+
+.sch-desc {
+  font-size: clamp(15.5px, 1.12vw, 19px);
+  color: var(--ink-muted);
+  line-height: 1.48;
+}
+
+.sch-arrow {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink-subtle);
+  text-align: right;
+  transition: transform 0.16s ease, color 0.16s ease;
+}
+
+.schedule-link:hover .sch-arrow {
+  color: var(--red);
+  transform: translateY(2px);
+}
+
 /* Asymmetric Hero Photo Spread (Matched Vertical Height) */
 .hero-photos {
   display: grid;
@@ -395,6 +522,7 @@ p:last-child {
 .chapter {
   padding: 84px 0 80px;
   border-bottom: 1px solid var(--line);
+  scroll-margin-top: 76px;
 }
 
 .chapter-bar {
@@ -507,16 +635,39 @@ p:last-child {
 /* =========================================================
    Chapter 01 Specific Editorial Blocks
    ========================================================= */
-.chapter-header-wide {
+.chapter-header-wide,
+.interlude-head {
   display: grid;
-  grid-template-columns: 6.4fr 5.6fr;
+  grid-template-columns: 5.4fr 6.6fr;
   gap: 48px;
-  align-items: end;
+  align-items: center;
   margin-bottom: 42px;
 }
 
-.chapter-header-wide .sec-subtitle {
+.chapter-header-wide:last-child,
+.interlude-head:last-child {
   margin-bottom: 0;
+}
+
+.chapter-header-wide .sec-subtitle,
+.interlude-head .interlude-quote {
+  margin-bottom: 0;
+}
+
+.chapter-quotes {
+  margin-top: 14px;
+}
+
+.chapter-quotes .interlude-quote + .interlude-quote {
+  margin-top: 6px;
+}
+
+.chapter-header-wide .narrative-copy,
+.interlude-head .narrative-copy {
+  margin-bottom: 0;
+  max-width: none;
+  padding: 10px 0 10px 32px;
+  border-left: 2px solid var(--line-strong);
 }
 
 /* Newspaper Feature Stats Strip */
@@ -818,10 +969,17 @@ p:last-child {
 /* Everyday & Ssamchelin Block */
 .daily-grid {
   display: grid;
-  grid-template-columns: 5.8fr 6.2fr;
-  gap: 36px;
-  align-items: start;
+  grid-template-columns: 1fr;
+  gap: 28px;
   margin-top: 20px;
+}
+
+.daily-grid .narrative-copy {
+  max-width: none;
+}
+
+.daily-grid .carousel-block {
+  margin-top: 0;
 }
 
 .ssamchelin-callout {
@@ -864,9 +1022,8 @@ p:last-child {
   border-top: 2px solid var(--green);
   background-color: var(--paper-card);
   display: grid;
-  grid-template-columns: 5.5fr 6.5fr;
-  gap: 36px;
-  align-items: center;
+  grid-template-columns: 1fr;
+  gap: 28px;
 }
 
 .ssamchelin-steps {
@@ -890,10 +1047,6 @@ p:last-child {
 .ssamchelin-steps .step-idx {
   font-weight: 800;
   font-size: clamp(16px, 1.12vw, 19px);
-  color: var(--red);
-}
-
-.ssamchelin-steps li:nth-child(2) .step-idx {
   color: var(--green);
 }
 
@@ -1169,17 +1322,10 @@ p:last-child {
    Break Interlude & Survey Ledger
    ========================================================= */
 .interlude {
-  padding: 72px 0;
+  padding: 84px 0 80px;
   background-color: var(--paper-alt);
   border-bottom: 1px solid var(--line);
-}
-
-.interlude-head {
-  display: grid;
-  grid-template-columns: 4.5fr 7.5fr;
-  gap: 44px;
-  align-items: start;
-  margin-bottom: 32px;
+  scroll-margin-top: 76px;
 }
 
 .interlude-title {
@@ -1764,6 +1910,7 @@ p:last-child {
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
 .carousel-btn {
@@ -1839,7 +1986,7 @@ p:last-child {
 }
 
 .carousel-block.is-scrap .carousel-slide {
-  flex: 0 0 80%;
+  flex: 0 0 46%;
 }
 
 .carousel-slide .img-wrap img {
@@ -2012,6 +2159,7 @@ p:last-child {
 .postit-from {
   font-size: clamp(14px, 1vw, 17px);
   color: var(--ink-muted);
+  text-align: right;
   padding-top: 12px;
   border-top: 1px dashed rgba(110, 104, 92, 0.3);
 }
@@ -2097,6 +2245,12 @@ p:last-child {
     gap: 28px;
   }
 
+  .chapter-header-wide .narrative-copy,
+  .interlude-head .narrative-copy {
+    padding: 0;
+    border-left: none;
+  }
+
   .hero-photos .figure-frame.is-hero-side .img-wrap img,
   .stage-spread .figure-frame.is-side-photo .img-wrap img {
     aspect-ratio: 3 / 2;
@@ -2108,6 +2262,19 @@ p:last-child {
 
   .stats-ledger {
     grid-template-columns: repeat(3, 1fr);
+  }
+  .schedule-link {
+    grid-template-columns: 56px 140px minmax(0, 1fr) 24px;
+    gap: 8px 14px;
+    padding: 14px 20px;
+  }
+  .sch-desc {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .sch-arrow {
+    grid-column: 4;
+    grid-row: 1;
   }
   .stat-item:nth-child(3) {
     border-right: none;
@@ -2282,6 +2449,7 @@ p:last-child {
   .chapter,
   .interlude {
     padding: 46px 0 44px;
+    scroll-margin-top: 56px;
   }
   .subblock {
     margin-top: 40px;
@@ -2365,6 +2533,42 @@ p:last-child {
   .stats-ledger,
   .meta-strip {
     grid-template-columns: 1fr;
+  }
+  .schedule-head {
+    padding: 14px 16px;
+  }
+  .schedule-title {
+    font-size: 16.5px;
+  }
+  .schedule-hint {
+    font-size: 13px;
+  }
+  .schedule-link {
+    grid-template-columns: auto 1fr 20px;
+    gap: 6px 10px;
+    padding: 13px 16px;
+  }
+  .sch-num {
+    min-width: 38px;
+    font-size: 12px;
+    padding: 2px 7px;
+  }
+  .sch-time {
+    font-size: 13px;
+  }
+  .sch-name {
+    grid-column: 1 / -1;
+    font-size: 16px;
+    margin-top: 2px;
+  }
+  .sch-desc {
+    grid-column: 1 / -1;
+    font-size: 14px;
+  }
+  .sch-arrow {
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 15px;
   }
   .meta-cell,
   .stat-item,
