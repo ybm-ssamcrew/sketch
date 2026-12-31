@@ -418,7 +418,7 @@
                   <img src="./assets/cafe_autumn.jpg" alt="인사이트 크로노스 선생님이 올린 단풍 사진 게시글">
                   <div class="scrap-caption">
                     <span class="scrap-tag">일상다반사 · 2026. 11. 07</span>
-                    <strong style="display: block; color: var(--ink); font-size: 16.5px; margin-bottom: 4px;">“나무는 싸우지 않네요”</strong>
+                    <strong class="scrap-title">“나무는 싸우지 않네요”</strong>
                     인사이트 ‘크로노스’ 선생님이 교실 밖 소소한 가을의 순간을 담아 공유해 준 풍경 사진
                   </div>
                 </div>
@@ -535,8 +535,8 @@
 
         <div class="interlude-head">
           <div>
-            <h2 class="sec-title title-eb" style="font-size: clamp(1.75rem, 2.8vw, 2.3rem); margin-bottom: 10px;">잠깐 쉬어가는 시간 —<br>다과와 수다, 그리고 1년 소감</h2>
-            <p style="font-size: 17px; font-weight: 600; color: var(--red); margin: 0;">“매번 학교 업무 속에서 잠시 숨 돌릴 수 있는 정겨운 시간이었어요”</p>
+            <h2 class="sec-title title-eb interlude-title">잠깐 쉬어가는 시간 —<br>다과와 수다, 그리고 1년 소감</h2>
+            <p class="interlude-quote">“매번 학교 업무 속에서 잠시 숨 돌릴 수 있는 정겨운 시간이었어요”</p>
           </div>
           <div class="narrative-copy" style="margin-bottom: 0;">
             <p>
@@ -1111,6 +1111,26 @@
     </div>
   </footer>
 
+  <!-- 사진 확대 라이트박스 모달 -->
+  <div id="photo-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="사진 크게 보기">
+    <div class="lightbox-topbar">
+      <span id="lightbox-counter" class="lightbox-counter tnum"></span>
+      <button type="button" id="lightbox-close" class="lightbox-close" aria-label="사진 닫기">✕</button>
+    </div>
+
+    <div class="lightbox-stage">
+      <button type="button" id="lightbox-prev" class="lightbox-nav-btn is-prev" aria-label="이전 사진">←</button>
+      <figure class="lightbox-figure">
+        <img id="lightbox-img" class="lightbox-img" src="" alt="">
+        <figcaption id="lightbox-cap" class="lightbox-cap">
+          <span id="lightbox-badge" class="lightbox-badge tnum"></span>
+          <span id="lightbox-text"></span>
+        </figcaption>
+      </figure>
+      <button type="button" id="lightbox-next" class="lightbox-nav-btn is-next" aria-label="다음 사진">→</button>
+    </div>
+  </div>
+
   <script>
     (function () {
       // 1. 01 섹션: 3개 부문 리뷰 탭 전환
@@ -1232,9 +1252,10 @@
         window.addEventListener('resize', updateUi);
 
         // 마우스 드래그 스와이프 지원 (데스크톱)
-        var isDown = false, startX = 0, startScroll = 0;
+        var isDown = false, hasDragged = false, startX = 0, startScroll = 0;
         track.addEventListener('mousedown', function (e) {
           isDown = true;
+          hasDragged = false;
           startX = e.pageX;
           startScroll = track.scrollLeft;
           track.classList.add('is-dragging');
@@ -1243,18 +1264,282 @@
           if (!isDown) return;
           isDown = false;
           track.classList.remove('is-dragging');
+          if (hasDragged) {
+            setTimeout(function () { delete track.dataset.dragged; }, 30);
+          } else {
+            delete track.dataset.dragged;
+          }
           updateUi();
         });
         window.addEventListener('mousemove', function (e) {
           if (!isDown) return;
           e.preventDefault();
-          track.scrollLeft = startScroll - (e.pageX - startX);
+          var dx = e.pageX - startX;
+          if (Math.abs(dx) > 6) {
+            hasDragged = true;
+            track.dataset.dragged = '1';
+          }
+          track.scrollLeft = startScroll - dx;
         });
 
         updateUi();
       });
 
-      // 5. 상단 목차 현재 챕터 하이라이트
+      // 5. 사진 클릭 확대 라이트박스 (단독 사진 + 스와이프 사진 좌우 이동 + 바깥 클릭 닫기)
+      var lightbox = document.getElementById('photo-lightbox');
+      var lbImg = document.getElementById('lightbox-img');
+      var lbCap = document.getElementById('lightbox-cap');
+      var lbBadge = document.getElementById('lightbox-badge');
+      var lbText = document.getElementById('lightbox-text');
+      var lbCounter = document.getElementById('lightbox-counter');
+      var lbPrev = document.getElementById('lightbox-prev');
+      var lbNext = document.getElementById('lightbox-next');
+      var lbClose = document.getElementById('lightbox-close');
+
+      if (lightbox && lbImg) {
+        var currentItems = [];
+        var currentIndex = 0;
+        var currentTrack = null;
+        var lastTrigger = null;
+
+        function extractPhotoMeta(triggerEl) {
+          var img = triggerEl.tagName === 'IMG' ? triggerEl : triggerEl.querySelector('img');
+          if (!img) return null;
+          var src = img.getAttribute('src') || '';
+          var alt = img.getAttribute('alt') || '';
+          var badge = '';
+          var caption = '';
+
+          var fig = triggerEl.closest('.figure-frame');
+          if (fig) {
+            var figCap = fig.querySelector('.figure-cap');
+            if (figCap) {
+              var figClone = figCap.cloneNode(true);
+              var idxNode = figClone.querySelector('.fig-idx');
+              if (idxNode) {
+                badge = idxNode.textContent.trim();
+                idxNode.remove();
+              }
+              caption = figClone.textContent.replace(/\s+/g, ' ').trim();
+            }
+          } else {
+            var scrap = triggerEl.closest('.scrap-card');
+            if (scrap) {
+              var scrapCap = scrap.querySelector('.scrap-caption');
+              if (scrapCap) {
+                var scrapClone = scrapCap.cloneNode(true);
+                var tagNode = scrapClone.querySelector('.scrap-tag');
+                if (tagNode) {
+                  badge = tagNode.textContent.trim();
+                  tagNode.remove();
+                }
+                caption = scrapClone.textContent.replace(/\s+/g, ' ').trim();
+              }
+            }
+          }
+
+          return {
+            triggerEl: triggerEl,
+            src: src,
+            alt: alt,
+            badge: badge,
+            caption: caption || alt
+          };
+        }
+
+        function fitLightboxImage() {
+          if (!lightbox.classList.contains('is-open')) return;
+          var nw = lbImg.naturalWidth;
+          var nh = lbImg.naturalHeight;
+          if (!nw || !nh) return;
+          var isMobile = window.innerWidth <= 760;
+          var maxW = isMobile ? window.innerWidth * 0.94 : Math.min(window.innerWidth * 0.84, 1380);
+          var maxH = Math.max(220, window.innerHeight - (isMobile ? 210 : 175));
+          var scale = Math.min(maxW / nw, maxH / nh, 1.65);
+          lbImg.style.width = Math.floor(nw * scale) + 'px';
+        }
+
+        lbImg.addEventListener('load', fitLightboxImage);
+        window.addEventListener('resize', fitLightboxImage);
+
+        function renderLightboxSlide(index, syncTrack) {
+          if (!currentItems.length) return;
+          if (index < 0) index = 0;
+          if (index >= currentItems.length) index = currentItems.length - 1;
+          currentIndex = index;
+
+          var item = currentItems[index];
+          lbImg.style.width = '';
+          lbImg.src = item.src;
+          lbImg.alt = item.alt;
+          if (lbImg.complete && lbImg.naturalWidth) {
+            fitLightboxImage();
+          }
+
+          if (lbBadge) {
+            lbBadge.textContent = item.badge;
+            lbBadge.style.display = item.badge ? '' : 'none';
+          }
+          if (lbText) {
+            lbText.textContent = item.caption;
+          }
+          if (lbCap) {
+            lbCap.style.display = (item.badge || item.caption) ? '' : 'none';
+          }
+
+          var isMulti = currentItems.length > 1;
+          if (lbCounter) {
+            lbCounter.textContent = isMulti ? (index + 1) + ' / ' + currentItems.length : '';
+            lbCounter.style.visibility = isMulti ? 'visible' : 'hidden';
+          }
+          if (lbPrev) lbPrev.disabled = !isMulti || index <= 0;
+          if (lbNext) lbNext.disabled = !isMulti || index >= currentItems.length - 1;
+
+          if (syncTrack && currentTrack && item.triggerEl) {
+            var slideEl = item.triggerEl.closest('.carousel-slide');
+            if (slideEl) {
+              var tRect = currentTrack.getBoundingClientRect();
+              var sRect = slideEl.getBoundingClientRect();
+              currentTrack.scrollTo({
+                left: currentTrack.scrollLeft + (sRect.left - tRect.left),
+                behavior: 'smooth'
+              });
+            }
+          }
+        }
+
+        function openLightbox(items, startIndex, triggerEl, trackEl) {
+          if (!items.length) return;
+          currentItems = items;
+          currentTrack = trackEl || null;
+          lastTrigger = triggerEl || null;
+          lightbox.classList.toggle('is-single', items.length <= 1);
+          var sbW = window.innerWidth - document.documentElement.clientWidth;
+          document.body.style.overflow = 'hidden';
+          if (sbW > 0) document.body.style.paddingRight = sbW + 'px';
+          lightbox.classList.add('is-open');
+          lightbox.setAttribute('aria-hidden', 'false');
+          renderLightboxSlide(startIndex, false);
+          if (lbClose) lbClose.focus({ preventScroll: true });
+        }
+
+        function closeLightbox() {
+          if (!lightbox.classList.contains('is-open')) return;
+          lightbox.classList.remove('is-open');
+          lightbox.setAttribute('aria-hidden', 'true');
+          document.body.style.overflow = '';
+          document.body.style.paddingRight = '';
+          if (lastTrigger && typeof lastTrigger.focus === 'function') {
+            lastTrigger.focus({ preventScroll: true });
+          }
+          currentItems = [];
+          currentTrack = null;
+          lastTrigger = null;
+        }
+
+        var triggers = Array.from(document.querySelectorAll('.figure-frame .img-wrap, .scrap-card > img'));
+        triggers.forEach(function (triggerEl) {
+          if (!triggerEl.querySelector('img') && triggerEl.tagName !== 'IMG') return;
+          triggerEl.setAttribute('tabindex', '0');
+          triggerEl.setAttribute('role', 'button');
+          if (!triggerEl.getAttribute('aria-label')) {
+            triggerEl.setAttribute('aria-label', '사진 크게 보기');
+          }
+
+          function handleOpen(e) {
+            var trackEl = triggerEl.closest('.carousel-track');
+            if (trackEl && trackEl.dataset.dragged === '1') return;
+
+            var gallery = triggerEl.closest('[data-carousel], .hero-photos, .stage-spread, .photo-pair');
+            var groupTriggers = gallery
+              ? Array.from(gallery.querySelectorAll('.figure-frame .img-wrap, .scrap-card > img'))
+              : [triggerEl];
+
+            var items = groupTriggers.map(extractPhotoMeta).filter(Boolean);
+            var startIdx = items.findIndex(function (it) { return it.triggerEl === triggerEl; });
+            if (startIdx < 0) startIdx = 0;
+
+            openLightbox(items, startIdx, triggerEl, gallery ? gallery.querySelector('.carousel-track') : null);
+          }
+
+          triggerEl.addEventListener('click', handleOpen);
+          triggerEl.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleOpen(e);
+            }
+          });
+        });
+
+        if (lbPrev) {
+          lbPrev.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (currentIndex > 0) renderLightboxSlide(currentIndex - 1, true);
+          });
+        }
+        if (lbNext) {
+          lbNext.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (currentIndex < currentItems.length - 1) renderLightboxSlide(currentIndex + 1, true);
+          });
+        }
+        if (lbClose) {
+          lbClose.addEventListener('click', function (e) {
+            e.stopPropagation();
+            closeLightbox();
+          });
+        }
+
+        // 화면 밖(배경 및 이미지 바깥 여백) 클릭 시 닫기
+        lightbox.addEventListener('click', function (e) {
+          if (e.target.closest('#lightbox-img, #lightbox-cap, .lightbox-nav-btn, #lightbox-close')) {
+            return;
+          }
+          closeLightbox();
+        });
+
+        // 키보드 ESC / 좌우 방향키 지원
+        document.addEventListener('keydown', function (e) {
+          if (!lightbox.classList.contains('is-open')) return;
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            closeLightbox();
+          } else if (e.key === 'ArrowLeft') {
+            if (currentIndex > 0) {
+              e.preventDefault();
+              renderLightboxSlide(currentIndex - 1, true);
+            }
+          } else if (e.key === 'ArrowRight') {
+            if (currentIndex < currentItems.length - 1) {
+              e.preventDefault();
+              renderLightboxSlide(currentIndex + 1, true);
+            }
+          }
+        });
+
+        // 모바일·터치 확대 화면 좌우 스와이프 이동
+        var lbTouchX = 0, lbTouchY = 0;
+        lightbox.addEventListener('touchstart', function (e) {
+          if (!e.touches || !e.touches.length) return;
+          lbTouchX = e.touches[0].clientX;
+          lbTouchY = e.touches[0].clientY;
+        }, { passive: true });
+        lightbox.addEventListener('touchend', function (e) {
+          if (!lightbox.classList.contains('is-open') || currentItems.length <= 1) return;
+          if (!e.changedTouches || !e.changedTouches.length) return;
+          var dx = e.changedTouches[0].clientX - lbTouchX;
+          var dy = e.changedTouches[0].clientY - lbTouchY;
+          if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0 && currentIndex < currentItems.length - 1) {
+              renderLightboxSlide(currentIndex + 1, true);
+            } else if (dx > 0 && currentIndex > 0) {
+              renderLightboxSlide(currentIndex - 1, true);
+            }
+          }
+        }, { passive: true });
+      }
+
+      // 6. 상단 목차 현재 챕터 하이라이트
       var navLinks = document.querySelectorAll('.masthead-nav a');
       var sections = ['chapter-00', 'chapter-01', 'chapter-02', 'chapter-03', 'chapter-04', 'chapter-05', 'chapter-06'].map(function (id) {
         return document.getElementById(id);
